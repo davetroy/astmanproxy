@@ -50,13 +50,13 @@ static int ssl_initialized;
    Initializes all the ssl related stuff here.  */
 int init_secure(char *certfile)
 {
-	SSL_METHOD *meth;
+	const SSL_METHOD *meth;
 
-	SSLeay_add_ssl_algorithms();
+	/* OpenSSL 1.1.0+ initializes itself, no need for SSLeay_add_ssl_algorithms() */
 	SSL_load_error_strings();
 
 	/* server init */
-	meth = SSLv23_server_method();
+	meth = TLS_server_method();
 	sctx = SSL_CTX_new(meth);
 
 	if (!sctx) {
@@ -83,13 +83,13 @@ int init_secure(char *certfile)
 */
 int client_init_secure(void)
 {
-	SSL_METHOD *meth;
+	const SSL_METHOD *meth;
 
 	/* client init */
-	SSLeay_add_ssl_algorithms();
-	meth = SSLv23_client_method();
+	/* OpenSSL 1.1.0+ initializes itself, no need for SSLeay_add_ssl_algorithms() */
+	meth = TLS_client_method();
 	SSL_load_error_strings();
-	cctx = SSL_CTX_new (meth);
+	cctx = SSL_CTX_new(meth);
 
 	if (!cctx)
 		debugmsg("Failed to create a client ssl context!");
