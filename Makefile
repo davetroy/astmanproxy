@@ -89,21 +89,18 @@ $(SOBJS): %.so: %.o
 
 SERIAL=`date "+%Y%m%d%H%M%S"`
 
+
 cert:
-	if [ ! -f $(PROXYCERT) ]; then      \
-		umask 77 ; \
-                PEM1=`$(MKTEMP) /tmp/openssl.XXXXXX` ; \
-                PEM2=`$(MKTEMP) /tmp/openssl.XXXXXX` ; \
-		if [ ! -f $(PROXYSSLCONF) ]; then \
-			install ./configs/ssl.conf $(PROXYSSLCONF); \
-		fi; \
-		/usr/bin/openssl req $(UTF8) -newkey rsa:1024 -keyout $$PEM1 -nodes -x509 -days 365 -out $$PEM2 -set_serial $(SERIAL) -config $(PROXYSSLCONF) ; \
+	if [ ! -f $(PROXYCERT) ]; then \
+                umask 77; \
+                if [ ! -f $(PROXYSSLCONF) ]; then \
+                        install ./configs/ssl.conf $(PROXYSSLCONF); \
+                fi; \
                 mkdir -p $(CERTDIR); \
-                cat $$PEM1 >  $(PROXYCERT) ; \
-                echo ""    >> $(PROXYCERT) ; \
-                cat $$PEM2 >> $(PROXYCERT) ; \
-                rm $$PEM1 $$PEM2; \
-	fi
+                /usr/bin/openssl req -x509 -newkey rsa:4096 -keyout $(CERTDIR)/proxy-server.key -out $(CERTDIR)/proxy-server.crt -days 365 -nodes -subj "/CN=localhost" -config $(PROXYSSLCONF); \
+                cat $(CERTDIR)/proxy-server.key $(CERTDIR)/proxy-server.crt > $(PROXYCERT); \
+                rm -f $(CERTDIR)/proxy-server.key $(CERTDIR)/proxy-server.crt; \
+        fi
 
 certificate:
 	createcert="1"; \
@@ -112,7 +109,7 @@ certificate:
                 read answer;  \
                 if [ "$$answer" = "yes" ]; then \
                         echo "I am creating a new certificate, Old one is copied as server.pem.old ";\
-                        sudo cp /var/lib/asterisk/certs/server.pem /var/lib/asterisk/certs/server.pem.old; \
+                        sudo cp $(PROXYCERT) $(PROXYCERT).old; \
                 elif [ "$$answer" = "no" ]; then \
                         echo "Certificate already exists, I am not creating a new certificate,";\
                         createcert="0"; \
@@ -122,18 +119,14 @@ certificate:
                 fi; \
         fi; \
         if [ "$$createcert" = "1" ]; then  \
-		umask 77 ; \
-                PEM1=`$(MKTEMP) /tmp/openssl.XXXXXX` ; \
-                PEM2=`$(MKTEMP) /tmp/openssl.XXXXXX` ; \
-		if [ ! -f $(PROXYSSLCONF) ]; then \
-			install ./configs/ssl.conf $(PROXYSSLCONF); \
-		fi; \
-		/usr/bin/openssl req $(UTF8) -newkey rsa:1024 -keyout $$PEM1 -nodes -x509 -days 365 -out $$PEM2 -set_serial $(SERIAL) -config $(PROXYSSLCONF) ; \
+		umask 77; \
+                if [ ! -f $(PROXYSSLCONF) ]; then \
+                        install ./configs/ssl.conf $(PROXYSSLCONF); \
+                fi; \
                 mkdir -p $(CERTDIR); \
-                cat $$PEM1 >  $(PROXYCERT) ; \
-                echo ""    >> $(PROXYCERT) ; \
-                cat $$PEM2 >> $(PROXYCERT) ; \
-                rm $$PEM1 $$PEM2; \
+                /usr/bin/openssl req -x509 -newkey rsa:4096 -keyout $(CERTDIR)/proxy-server.key -out $(CERTDIR)/proxy-server.crt -days 365 -nodes -subj "/CN=localhost" -config $(PROXYSSLCONF); \
+                cat $(CERTDIR)/proxy-server.key $(CERTDIR)/proxy-server.crt > $(PROXYCERT); \
+                rm -f $(CERTDIR)/proxy-server.key $(CERTDIR)/proxy-server.crt; \
 	fi
 
 
